@@ -106,7 +106,7 @@
   <p class="sub" id="testAdMsg">Rewarded Video Ad playing... Reviving in 2s</p>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script>
 // --- Simple Web Audio SFX ---
 let audioCtx = null;
@@ -167,7 +167,6 @@ scene.add(sunLight);
 
 // --- Game Constants ---
 const LANE_X = [-2.6, 0, 2.6];
-const TRACK_LEN = 130;
 let state = 'start'; // start | playing | gameover
 let speed = 24;
 let distance = 0;
@@ -516,106 +515,4 @@ function animate(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  if (state === 'playing') {
-    speed = Math.min(48, speed + dt * 0.55);
-    distance += dt * (speed * 0.45);
-    scoreEl.textContent = Math.floor(distance);
-    coinEl.textContent = coins;
-
-    if (invincibility > 0) {
-      invincibility -= dt;
-      player.visible = Math.floor(invincibility * 12) % 2 === 0;
-    } else {
-      player.visible = true;
-    }
-
-    // Track scroll
-    for (const seg of roadSegments) {
-      seg.position.z += speed * dt;
-      if (seg.position.z > 20) seg.position.z -= segCount * segLen;
-    }
-
-    // Lane smooth lerp
-    const targetX = LANE_X[laneIndex];
-    player.position.x += (targetX - player.position.x) * Math.min(1, dt * 14);
-    camera.position.x += (player.position.x * 0.52 - camera.position.x) * Math.min(1, dt * 6);
-
-    // Jump & gravity
-    if (isJumping) {
-      vy -= 38 * dt;
-      playerY += vy * dt;
-      if (playerY <= 0) {
-        playerY = 0;
-        vy = 0;
-        isJumping = false;
-      }
-    }
-    player.position.y = playerY;
-
-    // Slide
-    if (isSliding) {
-      slideTimer -= dt;
-      player.scale.y += (0.5 - player.scale.y) * Math.min(1, dt * 18);
-      if (slideTimer <= 0) isSliding = false;
-    } else {
-      player.scale.y += (1.0 - player.scale.y) * Math.min(1, dt * 14);
-    }
-
-    // Running limb swing
-    runCycle += dt * speed * 0.52;
-    if (!isJumping && !isSliding) {
-      leftLeg.rotation.x = Math.sin(runCycle) * 0.75;
-      rightLeg.rotation.x = -Math.sin(runCycle) * 0.75;
-      leftArm.rotation.x = -Math.sin(runCycle) * 0.65;
-      rightArm.rotation.x = Math.sin(runCycle) * 0.65;
-    } else {
-      leftLeg.rotation.x = 0.25; rightLeg.rotation.x = -0.25;
-      leftArm.rotation.x = -0.4; rightArm.rotation.x = -0.4;
-    }
-
-    // Spawn obstacles & coins
-    spawnTimer -= dt;
-    if (spawnTimer <= 0) {
-      spawnObstacle();
-      spawnTimer = Math.max(0.68, 1.55 - (speed - 24) * 0.032);
-    }
-    coinTimer -= dt;
-    if (coinTimer <= 0) {
-      spawnCoinLine();
-      coinTimer = 1.6 + Math.random() * 1.1;
-    }
-
-    // Move & collide obstacles
-    for (let i = obstacles.length - 1; i >= 0; i--) {
-      const o = obstacles[i];
-      o.z += speed * dt;
-      o.mesh.position.z = o.z;
-
-      if (invincibility <= 0 && o.z > -1.0 && o.z < 1.0) {
-        const dx = Math.abs(player.position.x - LANE_X[o.lane]);
-        if (dx < o.halfW) {
-          if (o.type === 'tall') {
-            triggerGameOver(); return;
-          } else if (o.type === 'low' && playerY < 0.88) {
-            triggerGameOver(); return;
-          } else if (o.type === 'high' && !isSliding) {
-            triggerGameOver(); return;
-          }
-        }
-      }
-      if (o.z > 14) {
-        scene.remove(o.mesh);
-        obstacles.splice(i, 1);
-      }
-    }
-
-    // Move & collect coins
-    for (let i = coinMeshes.length - 1; i >= 0; i--) {
-      const c = coinMeshes[i];
-      c.position.z += speed * dt;
-      c.rotation.z += dt * 4.5;
-
-      const dx = Math.abs(c.position.x - player.position.x);
-      const dz = Math.abs(c.position.z - player.position.z);
-      const dy = Math.abs(c.position.y - (playerY + 1.1));
-      if (dx < 1.1
+ 
